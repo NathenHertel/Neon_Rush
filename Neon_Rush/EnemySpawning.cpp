@@ -51,7 +51,7 @@ AI_Agent EnemySpawner::MakeEnemy(std::mt19937& gen)
 	case EnemyType::Melee:
 		agent.Health = 12.0f;
 		agent.damage = 1.0f;
-		agent.pointVal = 50;
+		agent.pointVal = 35;
 		agent.maxSpeed = 200.0f;
 		agent._radius = 20.0f;
 		// No Colour needed
@@ -59,7 +59,7 @@ AI_Agent EnemySpawner::MakeEnemy(std::mt19937& gen)
 	case EnemyType::Square:
 		agent.Health = 25.0f;
 		agent.damage = 3.0f;
-		agent.pointVal = 100;
+		agent.pointVal = 60;
 		agent.maxSpeed = 50.0f;
 		agent._radius = 20.0f;
 		agent._colour = ORANGE;
@@ -67,7 +67,7 @@ AI_Agent EnemySpawner::MakeEnemy(std::mt19937& gen)
 	case EnemyType::Ranged:
 		agent.Health = 10.0f;
 		agent.damage = 1.0f;
-		agent.pointVal = 50;
+		agent.pointVal = 35;
 		agent.maxSpeed = 200.0f;
 		agent._radius = 20.0f;
 		// No Colour needed
@@ -75,7 +75,7 @@ AI_Agent EnemySpawner::MakeEnemy(std::mt19937& gen)
 	case EnemyType::Triangle:
 		agent.Health = 1.0f;
 		agent.damage = 2.0f;
-		agent.pointVal = 50;
+		agent.pointVal = 25;
 		agent.maxSpeed = 400.0f;
 		agent._radius = 20.0f;
 		agent._colour = RED;

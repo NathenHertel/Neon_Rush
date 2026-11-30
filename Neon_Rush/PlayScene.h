@@ -17,6 +17,7 @@
 #include "Balance.h"
 #include "Hud.h"
 #include "GamepadInput.h"
+#include "Shake.h"
 
 #include "SceneManager.h"
 #include "GameContext.h"
@@ -52,6 +53,7 @@ class PlayScene : public Scene
 
     float   waveFx = 0.6f;          // >= 0.6 means "not playing"
     Vector2 waveFxPos{ 0, 0 };
+	float runTime = 0.0f;                // total time since scene started
     float   bannerTimer = 0.0f;
 
     bool    usingPad = false;
@@ -97,7 +99,7 @@ public:
         if (IsKeyPressed(KEY_TAB) || Pad::Back()) { scenes->Push<ShopScene>(player); return; }
         if (IsKeyPressed(KEY_F5)) Save();
         if (IsKeyPressed(KEY_F9)) Load();
-        if (IsKeyPressed(KEY_Q) || Pad::Bomb() && player.TryWaveClear()) WaveClear();
+        if ((IsKeyPressed(KEY_Q) || Pad::Bomb()) && player.TryWaveClear()) WaveClear();
         if (waveFx < 0.6f) waveFx += dt;
         if (bannerTimer > 0.0f) bannerTimer -= dt;
 
@@ -106,7 +108,11 @@ public:
 
         fireTimer += dt;
         dmgTimer += dt;
+        runTime += dt;
 
+		//this is experimental , but it makes the difficulty scale with time
+        //spawner.SetLevel(player.level + (int)(runTime / 45.0f));   // +1 effective level every 45s
+        
         spawner.Update(dt, enemies, ctx.rng);
         player.HandleMovement(dt);
 
@@ -122,7 +128,7 @@ public:
 
         player.PowerUpdate(dt);
 
-        player.UpdateAim(mouse);
+        player.UpdateAim(mouse, dt);
 
         size_t bulletsBefore = bullets.size();
 
@@ -289,6 +295,8 @@ private:
 
     void WaveClear()
     {
+        Shake::Add(0.6f);
+
         for (auto& e : enemies)
         {
           if (!e.active) continue;

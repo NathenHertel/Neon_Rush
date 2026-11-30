@@ -2,13 +2,14 @@
 #include "Assets.h"
 #include "Shop.h"
 #include "GamepadInput.h"
+#include "Shake.h"
 
 void Player::setHealth(int damage)
 {
 	health = health - damage;
 }
 
-void Player::UpdateAim(Vector2 mousePos)
+void Player::UpdateAim(Vector2 mousePos, float dt)
 {
 	// ---------- CREATE / ROTATE TRIANGLE ----------
 	Vector2 o1 = { 0.0f, -50.0f };
@@ -20,7 +21,16 @@ void Player::UpdateAim(Vector2 mousePos)
 
 	pivot = { _pos.x + c.x, _pos.y + c.y };
 
-	float rad = atan2f(mousePos.y - pivot.y, mousePos.x - pivot.x) + PI / 2.0f;
+	// Turn toward the cursor with a little lag, taking the short way round.
+	float target = atan2f(mousePos.y - pivot.y, mousePos.x - pivot.x);
+	if (!aimInit) { aimAngle = target; aimInit = true; }
+
+	float diff = target - aimAngle;
+	while (diff > PI) diff -= 2.0f * PI;
+	while (diff < -PI) diff += 2.0f * PI;
+	aimAngle += diff * (1.0f - expf(-Balance::AIM_TURN_SPEED * dt));
+
+	float rad = aimAngle + PI / 2.0f;
 
 	auto rot = [&](Vector2 o)
 		{
@@ -46,8 +56,8 @@ void Player::TakeDamage(float dmg)
 	if (shield > 0.0f)
 	{
 		float absorbed = std::min(shield, dmg);
-		shield -= absorbed;
-		dmg -= absorbed;
+		shield -= absorbed; Shake::Add(0.12f);
+		dmg -= absorbed; Shake::Add(0.35f);
 		if (shield <= 0.0001f)
 		{
 			shield = 0.0f;
@@ -76,9 +86,9 @@ bool Player::TryWaveClear()
 void Player::PowerUpdate(float deltaTime)
 {
 	// permanent buffs
-	fireInterval = std::max(Balance::MIN_FIRE_INTERVAL, baseFireInterval * powf(0.9f, (float)rapidLevel));
-	//shotCount = tripleShotActive ? 3 : 1;
-	shotCount = 1 + 2 * tripleLevel;
+	fireInterval = std::max(Balance::MIN_FIRE_INTERVAL, baseFireInterval * powf(0.95f, (float)rapidLevel));
+	//shotCount = multiShotActive ? 3 : 1;
+	shotCount = 1 + multiLevel;
 
 	// shield recharge
 	if (shieldCooldownTimer > 0.0f)
@@ -117,16 +127,19 @@ void Player::UpdateShooting(Vector2 mousePos, std::vector<Bullet>& bullets, floa
 
 		if (length > 0.0f)
 		{
-			float baseAngle = atan2f(dy, dx);
+			float baseAngle = aimAngle;
 
 			// ---- fan goes here, replacing the old SpawnBullet(bullets, baseAngle, 500.0f) ----
-			float spread = 15.0f * DEG2RAD;
+			float spread = std::max(7.0f, 12.0f - 1.5f * multiLevel) * DEG2RAD;
 
 			for (int i = 0; i < shotCount; i++)
 			{
 				float offset = (i - (shotCount - 1) / 2.0f) * spread;
 				SpawnBullet(bullets, baseAngle + offset, 1200.0f);
 			}
+
+			vel.x -= cosf(baseAngle) * Balance::RECOIL_IMPULSE;
+			vel.y -= sinf(baseAngle) * Balance::RECOIL_IMPULSE;
 		}
 
 		bulletsToSpawn--;
@@ -150,31 +163,49 @@ void Player::DrawPlayer(Texture texture)
 
 void Player::HandleMovement(float deltaTime)
 {
-	// ---------- MOVEMENT ----------
+	// ----- Gather input -----
+	Vector2 input = { 0.0f, 0.0f };
+	if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) input.x += 1.0f;
+	if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A)) input.x -= 1.0f;
+	if (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W)) input.y -= 1.0f;
+	if (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S)) input.y += 1.0f;
 
-	// ----- RIGHT -----
-	if (IsKeyDown(KEY_RIGHT)) _pos.x += playerSpeed;
-	else if (IsKeyDown(KEY_D)) _pos.x += playerSpeed;
-
-	// ----- LEFT -----
-	if (IsKeyDown(KEY_LEFT)) _pos.x -= playerSpeed;
-	else if (IsKeyDown(KEY_A)) _pos.x -= playerSpeed;
-
-	// ----- UP -----
-	if (IsKeyDown(KEY_UP)) _pos.y -= playerSpeed;
-	else if (IsKeyDown(KEY_W)) _pos.y -= playerSpeed;
-
-	// ----- DOWN -----
-	if (IsKeyDown(KEY_DOWN)) _pos.y += playerSpeed;
-	else if (IsKeyDown(KEY_S)) _pos.y += playerSpeed;
-
-	// ----- Left stick (analog: a light push moves slower) -----
 	Vector2 pad = Pad::Move();
-	_pos.x += pad.x * playerSpeed;
-	_pos.y += pad.y * playerSpeed;
-	
-	_pos.x = Clamp(_pos.x, _radius, screenWidth - _radius);
-	_pos.y = Clamp(_pos.y, _radius, screenHeight - _radius);
+	input.x += pad.x; input.y += pad.y;
+
+	if (Vector2Length(input) > 1.0f) input = Vector2Normalize(input);   // normalized diagonal movement because 
+																		// moving diagonally was faster than straight before
+
+	// ----- Steer toward the target velocity. Letting go targets zero, but with weak grip, so you drift. -----
+	const float topSpeed = playerSpeed * 60.0f;      // old playerSpeed was px per frame at 60fps
+	const bool  steering = Vector2Length(input) > 0.0f;
+	const float k = 1.0f - expf(-(steering ? Balance::PLAYER_GRIP : Balance::PLAYER_DRIFT) * deltaTime);
+
+	Vector2 target = Vector2Scale(input, topSpeed);
+	vel.x += (target.x - vel.x) * k;
+	vel.y += (target.y - vel.y) * k;
+
+	// Move by steering velocity + impulse velocity
+	_pos.x += (vel.x + kick.x) * deltaTime;
+	_pos.y += (vel.y + kick.y) * deltaTime;
+
+	// Impulses fade out on their own
+	const float decay = expf(-Balance::KICK_DRAG * deltaTime);
+	kick.x *= decay;
+	kick.y *= decay;
+
+	// ----- Bounce off the walls, even while input is held toward them -----
+	const float vx = vel.x + kick.x;
+	const float vy = vel.y + kick.y;
+
+	if (_pos.x < _radius) { _pos.x = _radius;                
+	if (vx < 0) { kick.x = -vx * Balance::WALL_BOUNCE; vel.x = 0.0f; } }
+	if (_pos.x > screenWidth - _radius) { _pos.x = screenWidth - _radius;  
+	if (vx > 0) { kick.x = -vx * Balance::WALL_BOUNCE; vel.x = 0.0f; } }
+	if (_pos.y < _radius) { _pos.y = _radius;                
+	if (vy < 0) { kick.y = -vy * Balance::WALL_BOUNCE; vel.y = 0.0f; } }
+	if (_pos.y > screenHeight - _radius) { _pos.y = screenHeight - _radius; 
+	if (vy > 0) { kick.y = -vy * Balance::WALL_BOUNCE; vel.y = 0.0f; } }
 }
 
 void Player::SpawnBullet(std::vector<Bullet>& bullets, float angleRad, float speed)
@@ -204,9 +235,9 @@ void Player::Reset()
 	points = 0;
 	rapidFireActive = false;
 	rapidFireTimer = 0.0f;
-	//tripleShotActive = false;
-	tripleLevel = 0;
-	tripleShotTimer = 0.0f;
+	//multiShotActive = false;
+	multiLevel = 0;
+	multiShotTimer = 0.0f;
 	hasExtraLife = false;
 	playerSpeed = 10.0f;
 	dead = false; rapidLevel = 0;

@@ -2,93 +2,57 @@
   "bullets": [],
   "enemies": [
     {
-      "health": 5.59999942779541,
-      "maxHealth": 15.59999942779541,
-      "maxSpeed": 200.0,
+      "colour": {
+        "a": 255,
+        "b": 55,
+        "g": 41,
+        "r": 230
+      },
+      "damage": 2.2080001831054688,
+      "health": 1.159999966621399,
+      "maxHealth": 1.159999966621399,
+      "maxSpeed": 400.0,
+      "pointVal": 25,
       "pos": {
-        "x": 707.4887084960938,
-        "y": 444.6268615722656
+        "x": 413.37078857421875,
+        "y": 744.1337280273438
       },
       "radius": 20.0,
-      "type": "Melee"
-    },
-    {
-      "health": 27.5,
-      "maxHealth": 32.5,
-      "maxSpeed": 50.0,
-      "pos": {
-        "x": 616.7112426757813,
-        "y": 402.0277099609375
-      },
-      "radius": 20.0,
-      "type": "Square"
-    },
-    {
-      "health": 27.5,
-      "maxHealth": 32.5,
-      "maxSpeed": 50.0,
-      "pos": {
-        "x": 559.6985473632813,
-        "y": 450.3443908691406
-      },
-      "radius": 20.0,
-      "type": "Square"
-    },
-    {
-      "health": 5.59999942779541,
-      "maxHealth": 15.59999942779541,
-      "maxSpeed": 200.0,
-      "pos": {
-        "x": 737.6011352539063,
-        "y": 470.95635986328125
-      },
-      "radius": 20.0,
-      "type": "Melee"
-    },
-    {
-      "health": 32.5,
-      "maxHealth": 32.5,
-      "maxSpeed": 50.0,
-      "pos": {
-        "x": 334.1318054199219,
-        "y": 496.6530456542969
-      },
-      "radius": 20.0,
-      "type": "Square"
+      "type": "Triangle"
     }
   ],
   "enemyBullets": [],
   "particles": [],
   "player": {
     "damage": 5.0,
-    "enemyAmt": 5,
-    "exp": 98.07454681396484,
+    "enemyAmt": 8,
+    "exp": 145.97293090820313,
     "extraLife": false,
-    "health": 14.0,
-    "level": 5,
-    "maxHealth": 14.0,
+    "health": 11.0,
+    "level": 2,
+    "maxHealth": 11.0,
+    "multiShot": 1,
     "playerSpeed": 10.0,
-    "points": 385,
+    "points": 186,
     "pos": {
-      "x": 1240.0,
-      "y": 180.0
+      "x": 241.74595642089844,
+      "y": 504.44085693359375
     },
     "rapidLevel": 1,
-    "requiredExp": 305.17578125,
-    "shield": 4.0,
+    "requiredExp": 400.0,
+    "shield": 1.7919998168945313,
     "shieldCooldown": 0.0,
     "shieldMax": 4.0,
     "shopCosts": [
-      700,
-      1500,
-      500,
-      700,
-      600,
-      2000
+      140,
+      560,
+      100,
+      120,
+      100,
+      800
     ],
-    "tripleShot": false,
-    "waveCooldown": 28.495647430419922
+    "waveCooldown": 43.125770568847656
   },
-  "score": 510,
+  "score": 260,
   "version": 3
 }

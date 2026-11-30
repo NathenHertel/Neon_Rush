@@ -1,4 +1,5 @@
 #include "Collision.h"
+#include "Shake.h"
 
 void PlayerProjectileCheck(std::vector<Bullet>& enemyBullets, Player& player, bool& _gameOver, float deltaTime)
 {
@@ -42,8 +43,15 @@ void EnemyProjectileCheck(std::vector<Bullet>& bullets, std::vector<AI_Agent>& e
             bullets[i]._disabled = true;
             enemies[j].setHealth(dmg);
 
+            // Shove the enemy along the bullet's direction; big enemies move less.
+            float mass = std::max(1.0f, enemies[j]._radius / 20.0f);
+            enemies[j].knock = Vector2Add(enemies[j].knock,
+                Vector2Scale(Vector2Normalize(bullets[i]._vel), Balance::KNOCKBACK / mass));
+
             if (enemies[j].Health <= 0)
             {
+                Shake::Add(0.04f);
+
                 SpawnDeathParticles(particles, enemies[j].GetPos(), gen);
                 enemies[j].active = false;
                 PlaySound(EnemyDeath);
@@ -96,6 +104,9 @@ void EnemyDamage(bool& gameOver, std::vector<AI_Agent>& enemies, Player& player,
 
         if (a.CheckOverlapWithOtherAgent(AIpos1, player._pos, a._radius, player._radius))
         {
+            Vector2 away = Vector2Normalize(Vector2Subtract(player._pos, a._Pos));
+            player.vel = Vector2Add(player.vel, Vector2Scale(away, Balance::HIT_KNOCK));
+            
             player.TakeDamage(a.damage);
             if (player.dead) { PlaySound(enemyVoice); gameOver = true; break; }
         }

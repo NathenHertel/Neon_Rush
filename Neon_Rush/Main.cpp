@@ -13,6 +13,7 @@
 #include "GameContext.h"
 #include "MainMenuScene.h"
 #include "PlayScene.h"
+#include "Shake.h"
 
 void RunWindow()
 {
@@ -54,12 +55,15 @@ void RunWindow()
         SetMouseOffset((int)-offX, (int)-offY);
         SetMouseScale(1.0f / scale, 1.0f / scale);
 
+        Vector2 sh = Shake::Offset(14.0f);
+
         Camera2D camera = {};
-        camera.offset = { offX, offY };
+        camera.offset = { offX + sh.x * scale, offY + sh.y * scale };   // CHANGED: was { offX, offY }
         camera.target = { 0.0f, 0.0f };
         camera.zoom = scale;
 
         scenes.Update(GetFrameTime());
+		Shake::Update(GetFrameTime()); // global screen shake
 
         BeginDrawing();
         ClearBackground(BLACK);

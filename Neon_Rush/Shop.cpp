@@ -2,7 +2,13 @@
 
 int chosenNum = 0;
 
-int itemCost[6] = { 300, 800, 250, 300, 250, 1200 };;
+int itemCost[6] = { 100, 400, 100, 120, 100, 800 };
+
+// Next price: current price x PRICE_GROWTH, rounded to the nearest 10
+static int NextCost(int cost)
+{
+    return ((int)(cost * Balance::PRICE_GROWTH + 5.0f)) / 10 * 10;
+}
 
 void ApplyToPlayer(Player* player, int chosenNum)
 {
@@ -15,20 +21,20 @@ void ApplyToPlayer(Player* player, int chosenNum)
         {
             player->rapidLevel++;
             player->points -= itemCost[chosenNum];
-            itemCost[chosenNum] += 100;
+            itemCost[chosenNum] = NextCost(itemCost[chosenNum]);
         }
         break;
 
-    case 1: // Triple Shot (stacks up to 3 times: 3, 5, 7 shots)
-        if (player->tripleLevel < 3 && player->points >= itemCost[chosenNum])
+    case 1: // Multi Shot (+1 bullet per level, max 4 levels)
+        if (player->multiLevel < 4 && player->points >= itemCost[chosenNum])
         {
-            player->tripleLevel++;
+            player->multiLevel++;
             player->points -= itemCost[chosenNum];
-            itemCost[chosenNum] += 100;
+            itemCost[chosenNum] = NextCost(itemCost[chosenNum]);
         }
-        else if (player->tripleLevel >= 3)
+        else if (player->multiLevel >= 4)
         {
-            std::cout << "Triple Shot is maxed" << std::endl;
+            std::cout << "Multi Shot is maxed" << std::endl;
         }
         else
         {
@@ -42,7 +48,7 @@ void ApplyToPlayer(Player* player, int chosenNum)
             player->shieldMax += Balance::SHIELD_PER_UPGRADE;
             if (player->shield > 0.0f) player->shield += Balance::SHIELD_PER_UPGRADE;
             player->points -= itemCost[chosenNum];
-            itemCost[chosenNum] += 100;
+            itemCost[chosenNum] = NextCost(itemCost[chosenNum]);
         }
         else
         {
@@ -53,9 +59,9 @@ void ApplyToPlayer(Player* player, int chosenNum)
     case 3: // Damage Boost
         if (player->points >= itemCost[chosenNum])
         {
-            player->damage *= 1.5f;
+            player->damage *= 1.25f;
             player->points -= itemCost[chosenNum];
-            itemCost[chosenNum] += 100;
+            itemCost[chosenNum] = NextCost(itemCost[chosenNum]);
         }
         else
         {
@@ -65,9 +71,9 @@ void ApplyToPlayer(Player* player, int chosenNum)
     case 4: // Speed Boost
         if (player->points >= itemCost[chosenNum])
         {
-            player->playerSpeed *= 1.5f;
+            player->playerSpeed *= 1.1f;
             player->points -= itemCost[chosenNum];
-            itemCost[chosenNum] +=100;
+            itemCost[chosenNum] = NextCost(itemCost[chosenNum]);
         }
         else
         {
@@ -79,7 +85,7 @@ void ApplyToPlayer(Player* player, int chosenNum)
         {
             player->hasExtraLife = true;
             player->points -= itemCost[chosenNum];
-            itemCost[chosenNum] += 100;
+            itemCost[chosenNum] = NextCost(itemCost[chosenNum]);
         }
         else
         {
@@ -92,7 +98,7 @@ void ApplyToPlayer(Player* player, int chosenNum)
 
 void ResetShopCosts()
 {
-    const int base[6] = { 300, 800, 250, 300, 250, 1200 };
+    const int base[6] = { 100, 400, 100, 120, 100, 800 };
     for (int i = 0; i < 6; i++) itemCost[i] = base[i];
 }
 
@@ -115,7 +121,7 @@ void DrawShop(Player* player, Vector2 mousePos, int screenWidth, int screenHeigh
     float startX = (screenWidth - gridW) / 2.0f;
     float startY = (screenHeight - gridH) / 2.0f;
 
-    const char* titles[COUNT] = { "Rapid Fire", "Triple Shot", "Shield", "Damage", "Speed", "Extra Life" };
+    const char* titles[COUNT] = { "Rapid Fire", "Multi Shot", "Shield", "Damage", "Speed", "Extra Life" };
 
     const char* costLabel = TextFormat("%d pts", itemCost[chosenNum]);
 

@@ -45,6 +45,9 @@ void AI_Agent::Update(float deltaTime, Vector2 playerPos, std::vector<AI_Agent>&
 	{
 		if (!enemy.active) continue;
 
+		enemy._Pos = Vector2Add(enemy._Pos, Vector2Scale(enemy.knock, deltaTime));
+		enemy.knock = Vector2Scale(enemy.knock, expf(-Balance::KNOCK_DRAG * deltaTime));
+
 		switch (enemy.type)
 		{
 		case EnemyType::Ranged:
@@ -85,9 +88,18 @@ void AI_Agent::MoveToPlayer(Vector2& targetPos, float speed, float deltaTime)
 {
 	if (Vector2Distance(_Pos, targetPos) > 2.0f)
 	{
-		Vector2 Direction = Vector2Normalize(Vector2Subtract(targetPos, _Pos));
-		_Pos = Vector2Add(_Pos, Vector2Scale(Direction, speed * deltaTime));
+		Vector2 dir = Vector2Normalize(Vector2Subtract(targetPos, _Pos));
+		Vector2 desired = Vector2Scale(dir, speed);
+
+		// Per-type turning: low = wide swooping arcs, high = tight tracking.
+		float turn = 4.0f;
+		if (type == EnemyType::Triangle) turn = 2.5f;   // fast darters overshoot and swoop
+		if (type == EnemyType::Square)   turn = 6.0f;
+
+		float k = 1.0f - expf(-turn * deltaTime);
+		vel = Vector2Add(vel, Vector2Scale(Vector2Subtract(desired, vel), k));
 	}
+		_Pos = Vector2Add(_Pos, Vector2Scale(vel, deltaTime));
 }
 
 void AI_Agent::ShootAtPlayer(Vector2& targetPos, float deltaTime, std::vector<Bullet>& EnemyBullets)

@@ -12,7 +12,7 @@ class MainMenuScene : public Scene
 {
     GameContext& ctx;
     bool hasSave = false;
-
+    int selected = 0;
 public:
     explicit MainMenuScene(GameContext& c) : ctx(c) {}
 
@@ -20,10 +20,23 @@ public:
     {
         hasSave = FileExists("save.json");
         
-        if (IsKeyPressed(KEY_ENTER) || Pad::A() || Pad::Start() || Clicked(MenuButton(0))) { ctx.startGame(); return; }
-        if (hasSave && (Pad::Pressed(GAMEPAD_BUTTON_RIGHT_FACE_LEFT)) || Clicked(MenuButton(1))) { ctx.loadOnStart = true; ctx.startGame(); return; }
-        if (Clicked(MenuButton(2)))                            ToggleFullscreenMode();
-        if (Clicked(MenuButton(3)))                            ctx.quit = true;
+        // D-pad moves the highlight (skipping Load Game when there's no save)
+        if (Pad::Pressed(GAMEPAD_BUTTON_LEFT_FACE_DOWN)) Step(1);
+        if (Pad::Pressed(GAMEPAD_BUTTON_LEFT_FACE_UP))   Step(-1);
+        const bool pick = Pad::A();
+
+        if (IsKeyPressed(KEY_ENTER) || Pad::Start() || Clicked(MenuButton(0)) || (pick && selected == 0))
+        {
+            ctx.startGame(); return;
+        }
+
+        if (hasSave && (Clicked(MenuButton(1)) || Pad::Pressed(GAMEPAD_BUTTON_RIGHT_FACE_LEFT) || (pick && selected == 1)))
+        {
+            ctx.loadOnStart = true; ctx.startGame(); return;
+        }
+
+        if (Clicked(MenuButton(2)) || (pick && selected == 2)) ToggleFullscreenMode();
+        if (Clicked(MenuButton(3)) || (pick && selected == 3)) ctx.quit = true;
     }
 
     void Render() override
@@ -44,5 +57,15 @@ public:
         if (!hasSave) DrawRectangleRec(MenuButton(1), Fade(BLACK, 0.55f));   // greyed out
         DrawMenuButton(MenuButton(2), "Fullscreen", f);
         DrawMenuButton(MenuButton(3), "Quit", f);
+
+        if (Pad::Available())
+            DrawRectangleLinesEx(MenuButton(selected), 3.0f, YELLOW);
+    }
+
+private:
+    void Step(int dir)
+    {
+        selected = (selected + dir + 4) % 4;
+        if (selected == 1 && !hasSave) selected = (selected + dir + 4) % 4;   // skip greyed-out Load
     }
 };

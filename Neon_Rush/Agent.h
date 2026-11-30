@@ -35,6 +35,10 @@ public:
 	float shootInterval{ 1.5f };
 	float bulletSpeed{ 180.0f };
 
+	// --- Vectors ---
+	Vector2 knock{ 0.0f, 0.0f }; 
+	Vector2 vel{ 0.0f, 0.0f };
+
 	// --- Integers ---
 	int pointVal = 0;
 	int EnemiesToSpawn = 5;

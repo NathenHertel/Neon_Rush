@@ -106,7 +106,7 @@ inline void to_json(json& j, const Player& p)
     {"shieldCooldown", p.shieldCooldownTimer},
     {"waveCooldown",   p.waveCooldownTimer},
     {"extraLife",      p.hasExtraLife},
-    {"tripleShot",     p.tripleShotActive},
+    {"multiShot",      p.multiLevel},
     {"rapidLevel",     p.rapidLevel},
     {"points",         p.points},
     {"shopCosts",      std::vector<int>(itemCost, itemCost + 6)}
@@ -121,7 +121,10 @@ inline void to_json(json& j, const AI_Agent& a)
         {"radius",    a._radius},
         {"health",    a.Health},
         {"maxHealth", a.maxHealth},
-        {"maxSpeed",  a.maxSpeed}
+        {"maxSpeed",  a.maxSpeed},
+        {"colour",    a._colour},
+        {"damage",    a.damage},
+        {"pointVal",  a.pointVal}
     };
 }
 
@@ -295,7 +298,8 @@ namespace save_detail
         float damage = 1.0f, playerSpeed = 10.0f;
         float exp = 0.0f, requiredExp = 100.0f;
         float shield = 0.0f, shieldMax = 1.0f, shieldCooldown = 0.0f, waveCooldown = 0.0f;
-        bool  extraLife = false, tripleShot = false;
+        bool  extraLife = false;
+		int   multiLevel = 0;   
         int   rapidLevel = 0, points = 0;
         int   shopCosts[6] = {};
     };
@@ -325,7 +329,7 @@ namespace save_detail
         p.waveCooldown = Number<float>(j, "waveCooldown", 0.0f, Balance::WAVE_CLEAR_COOLDOWN);
 
         p.extraLife = ReadBool(j, "extraLife");
-        p.tripleShot = ReadBool(j, "tripleShot");
+        p.multiLevel = Number<int>(j, "multiShot", 0, 10);
         p.rapidLevel = Number<int>(j, "rapidLevel", 0, 100);
         p.points = Number<int>(j, "points", 0, MAX_STAT);
 
@@ -357,6 +361,10 @@ namespace save_detail
         a.maxSpeed = Number<float>(j, "maxSpeed", 0.0f, MAX_SPEED);
         a.active = true;        // not saved: every saved enemy is alive
         a.expAmount = 0.0f;        // unused by the game, but the constructor leaves it uninitialised
+        a._colour = ReadColor(j, "colour");
+        a.damage = Number<float>(j, "damage", 0.0f, (float)MAX_STAT);
+        a.pointVal = Number<int>(j, "pointVal", 0, MAX_STAT);
+
         return a;
     }
 
@@ -584,7 +592,7 @@ inline SaveResult LoadGame(const std::string& path,
     player.shieldCooldownTimer = d.shieldCooldown;
     player.waveCooldownTimer = d.waveCooldown;
     player.hasExtraLife = d.extraLife;
-    player.tripleShotActive = d.tripleShot;
+    player.multiLevel = d.multiLevel;
     player.rapidLevel = d.rapidLevel;
     player.points = d.points;
     for (int i = 0; i < 6; ++i) itemCost[i] = d.shopCosts[i];

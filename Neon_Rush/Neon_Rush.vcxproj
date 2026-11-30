@@ -178,6 +178,7 @@
     <ClInclude Include="Projectile.h" />
     <ClInclude Include="SceneManager.h" />
     <ClInclude Include="Serialization.h" />
+    <ClInclude Include="Shake.h" />
     <ClInclude Include="Shop.h" />
     <ClInclude Include="ShopScene.h" />
   </ItemGroup>
