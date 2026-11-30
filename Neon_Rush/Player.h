@@ -17,7 +17,8 @@ public:
 	int health = 9;
 	int maxHealth = 9;
 	static constexpr int baseHealth = 9;
-
+	float damageFlashTimer = 0.0f;
+	void UpdateDamageFlash(float deltaTime);
 	int damage = 5;
 	static constexpr int DmgBase = 5;
 

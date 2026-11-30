@@ -4,8 +4,20 @@
 void Player::setHealth(int damage)
 {
 	health = health - damage;
+
+	if (damage > 0)
+	{
+		damageFlashTimer = 0.5f; // um 0.5f= 0.5 secounds of the player turnign red whjen they takes damage
+	}
 }
 
+void Player::UpdateDamageFlash(float deltaTime)
+{
+	if (damageFlashTimer > 0.0f)
+	{
+		damageFlashTimer -= deltaTime;
+	}
+}
 void Player::UpdateAim(Vector2 mousePos)
 {
 	// ---------- CREATE / ROTATE TRIANGLE ----------
@@ -95,7 +107,14 @@ void Player::DrawPlayer(Texture texture)
 	Rectangle dest = { center.x, center.y, 70.0f, 90.0f };
 	Vector2 origin = { dest.width / 2.0f, dest.height / 2.0f };
 
-	DrawTexturePro(texture, src, dest, origin, angleDeg, WHITE);
+	Color tint = WHITE;
+
+	if (damageFlashTimer > 0.0f)
+	{
+		tint = RED;
+	}
+
+	DrawTexturePro(texture, src, dest, origin, angleDeg, tint);
 }
 
 void Player::HandleMovement(float deltaTime)

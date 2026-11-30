@@ -66,6 +66,7 @@ public:
 
         spawner.Update(dt, enemies, ctx.rng);
         player.HandleMovement(dt);
+        player.UpdateDamageFlash(dt);
 
         // ----- Shooting -----
         Vector2 mouse = GetMousePosition();
