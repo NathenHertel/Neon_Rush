@@ -1,15 +1,16 @@
 #pragma once
 #include "raylib.h"
+#include <iostream>
 
 struct Assets
 {
 	Texture player{};
 	Texture enemy{};
 	Sound enemyVoice{};
-	Sound laserShot{};
+	Sound LaserShot{};
 	Sound EnemyDeath{};
 	Sound BackRound{};
-	Sound Upgrade{};
+	Font font{};
 
 	void Load();
 	void Unload();

@@ -21,12 +21,14 @@ struct GameContext
 
     void LoadHighScore()
     {
-        std::ifstream file("highscore.txt");
+        std::ifstream file("Highscore.txt");
         int savedScore = 0;
 
         if (file >> savedScore && savedScore > highScore)
+        {
             highScore = savedScore;
-    }
+        }
+    };
 
     void UpdateHighScore(int score)
     {
@@ -34,9 +36,13 @@ struct GameContext
 
         highScore = score;
 
-        std::ofstream file("highscore.txt");
+        std::ofstream file("Highscore.txt");
 
         if (file)
-            file << highScore << '\n';
-    }
+        {
+            file << highScore << std::endl;
+        }
+    };
+
+    int finalScore = 0;
 };
