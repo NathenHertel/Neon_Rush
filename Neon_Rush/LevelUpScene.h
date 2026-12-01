@@ -12,11 +12,10 @@ class LevelUpScene : public Scene
 {
     Player& player;
     EnemySpawner& spawner;
-    Font font;
+    Sound Upgrade;
 
 public:
-    LevelUpScene(Player& p, EnemySpawner& s, Font f) : player(p), spawner(s), font(f) {}
-
+    LevelUpScene(Player& p, EnemySpawner& s, Sound upgrade) : player(p), spawner(s), Upgrade(upgrade) { }
     bool IsOverlay() const override { return true; }
 
     void Update(float) override
@@ -31,6 +30,6 @@ public:
 
     void Render() override
     {
-        DrawLevelUpMenu(&player, GetMousePosition(), screenWidth, screenHeight, font);
+        DrawLevelUpMenu(&player, GetMousePosition(), screenWidth, screenHeight, Upgrade);
     }
 };
