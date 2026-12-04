@@ -3,6 +3,7 @@
 #include "raylib.h"
 #include "raymath.h"
 #include "Projectile.h"
+#include "Balance.h"
 #include "Player.h"
 
 #include <cmath>
@@ -10,7 +11,7 @@
 #include <vector>
 
 // ----- Enum of All possible Enemy Types -----
-enum class EnemyType { Melee, Square, Ranged, Triangle, MiniBossH, MiniBossSp, BigBoss };
+enum class EnemyType { Melee, Square, Ranged, Triangle, MiniBossH, MiniBossSp, BigBoss};
 
 class AI_Agent
 {
@@ -33,6 +34,7 @@ public:
 	float expAmount{ 0 };
 	float shootTimer{ 1.5f };
 	float shootInterval{ 1.5f };
+	float bulletSpeed{ 180.0f };
 
 	// --- Integers ---
 	int pointVal = 0;
@@ -41,9 +43,12 @@ public:
 
 	// --- Bool ---
 	bool active;
+	bool hasAura = false;
 
 	// --- Other ---
 	Vector2 _Pos{ 0.0f, 0.0f };
+	Vector2 knock{ 0.0f, 0.0f };
+	Vector2 Velocity{ 0.0f, 0.0f };
 	Color _colour{ BLUE };
 
 	// --- Default Enemy Type ---
@@ -70,6 +75,7 @@ public:
 	void setHealth(float dmg);
 
 	void Scaling();
+	void ApplyDifficulty(int level);
 
 	void SpeedAura(std::vector<AI_Agent>& Enemies);
 	void HealthAura(std::vector<AI_Agent>& Enemies);

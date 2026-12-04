@@ -25,9 +25,12 @@ Vector2 AI_Agent::GetPos()
 }
 
 void AI_Agent::Update(float deltaTime, Vector2 playerPos, std::vector<AI_Agent>& Enemies, std::vector<Bullet>& EnemyBullets, Player& _player)
+{
+	for (auto& enemy : Enemies)
 	{
-
-	_player.SpeedMultiplier = 1.0f;
+		enemy._Pos.x = Clamp(enemy._Pos.x, enemy._radius, screenWidth - enemy._radius);
+		enemy._Pos.y = Clamp(enemy._Pos.y, enemy._radius, screenHeight - enemy._radius);
+	}
 
 	for (auto& enemy : Enemies)
 	{
@@ -44,15 +47,19 @@ void AI_Agent::Update(float deltaTime, Vector2 playerPos, std::vector<AI_Agent>&
 			enemy.HealthAura(Enemies);
 		if (enemy.type == EnemyType::BigBoss)
 		{
-			enemy.SlowAura(_player);
-			enemy.SpeedAura(Enemies);
 			enemy.HealthAura(Enemies);
+			enemy.SlowAura(_player);
 		}
 	}
 
 	for (auto& enemy : Enemies)
 	{
 		if (!enemy.active) continue;
+
+		enemy._Pos = Vector2Add(enemy._Pos, Vector2Scale(enemy.knock, deltaTime));
+
+		const float knockDecay = 5.0f;   // higher = stops sooner
+		enemy.knock = Vector2Scale(enemy.knock, expf(-knockDecay * deltaTime));
 
 		switch (enemy.type)
 		{
@@ -96,8 +103,18 @@ void AI_Agent::MoveToPlayer(Vector2& targetPos, float speed, float deltaTime)
 	if (Vector2Distance(_Pos, targetPos) > 2.0f)
 	{
 		Vector2 Direction = Vector2Normalize(Vector2Subtract(targetPos, _Pos));
-		_Pos = Vector2Add(_Pos, Vector2Scale(Direction, speed * deltaTime));
+		Vector2 Desired = Vector2Scale(Direction, speed);
+
+		float turn = 4.0f;
+		if (type == EnemyType::Triangle) turn = 2.5f;
+		if (type == EnemyType::Square) turn = 6.0f;
+
+		float DisRem = 1.0f - expf(-turn * deltaTime);
+		Velocity = Vector2Add(Velocity, Vector2Scale(Vector2Subtract(Desired, Velocity), DisRem));
 	}
+	_Pos = Vector2Add(_Pos, Vector2Scale(Velocity, deltaTime));
+
+
 }
 
 void AI_Agent::ShootAtPlayer(Vector2& targetPos, float deltaTime, std::vector<Bullet>& EnemyBullets)
@@ -113,7 +130,7 @@ void AI_Agent::ShootAtPlayer(Vector2& targetPos, float deltaTime, std::vector<Bu
 
 	newBullet._pos = _Pos;
 	newBullet._radius = 5.0f;
-	newBullet._vel = Vector2Scale(direction, 300.0f);
+	newBullet._vel = Vector2Scale(direction, bulletSpeed);
 	newBullet.damage = damage;
 
 	EnemyBullets.push_back(newBullet);
@@ -135,6 +152,15 @@ void AI_Agent::Scaling()
 
 	minExp *= 1.01f;
 	maxExp *= 1.01f;
+}
+
+void AI_Agent::ApplyDifficulty(int level)
+{
+	Health *= Balance::EnemyHealthMul(level);
+	maxHealth = Health;
+	damage *= Balance::EnemyDamageMul(level);
+	bulletSpeed *= Balance::ProjectileSpeedMul(level);
+	shootInterval *= Balance::ShootIntervalMul(level);
 }
 
 void AI_Agent::SpeedAura(std::vector<AI_Agent>& Enemies)
@@ -216,7 +242,7 @@ void AI_Agent::CollisionWithOtherAgent(Vector2& selfPos, Vector2& otherPos, floa
 void AI_Agent::Draw(Texture texture, int screenWidth, int screenHeight)
 {
 	Rectangle src = { 0, 0, (float)texture.width, (float)texture.height };
-	
+
 	float destWidth = _radius * 3.0f;
 	float destHeight = _radius * 3.0f;
 

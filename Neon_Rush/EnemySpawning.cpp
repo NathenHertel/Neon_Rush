@@ -1,6 +1,6 @@
 #include "EnemySpawning.h"
 
-EnemySpawner::EnemySpawner(float interval_, int maxEnemies_) 
+EnemySpawner::EnemySpawner(float interval_, int maxEnemies_)
 	: interval(interval_), maxEnemies(maxEnemies_)
 {
 
@@ -28,26 +28,20 @@ void EnemySpawner::Update(float deltaTime, std::vector<AI_Agent>& enemies, std::
 	}
 }
 
-// EnemySpawner.cpp
 AI_Agent EnemySpawner::MakeEnemy(std::mt19937& gen)
 {
 	AI_Agent agent;
 
 	agent.SetPos({ disX(gen), disY(gen) });
 
+	if (MiniBossSpawn && BigBossSpawn)
+		MiniBossSpawn = false;
+
 	if (MiniBossSpawn)
 	{
-		if (BigBossSpawn)
-		{
-			MiniBossSpawn = false;
-			return;
-		}
-		else
-		{
-			std::uniform_int_distribution<int> pick(0, 1);
-			agent.type = (pick(gen) == 0) ? EnemyType::MiniBossH : EnemyType::MiniBossSp;
-			MiniBossSpawn = false;
-		}
+		std::uniform_int_distribution<int> pick(0, 1);
+		agent.type = (pick(gen) == 0) ? EnemyType::MiniBossH : EnemyType::MiniBossSp;
+		MiniBossSpawn = false;
 	}
 	else if (BigBossSpawn)
 	{
@@ -64,7 +58,7 @@ AI_Agent EnemySpawner::MakeEnemy(std::mt19937& gen)
 	case EnemyType::Melee:
 		agent.Health = 12.0f;
 		agent.damage = 1.0f;
-		agent.pointVal = 35;
+		agent.pointVal = 50;
 		agent.maxSpeed = 200.0f;
 		agent._radius = 20.0f;
 		// No Colour needed
@@ -72,7 +66,7 @@ AI_Agent EnemySpawner::MakeEnemy(std::mt19937& gen)
 	case EnemyType::Square:
 		agent.Health = 25.0f;
 		agent.damage = 3.0f;
-		agent.pointVal = 50;
+		agent.pointVal = 100;
 		agent.maxSpeed = 50.0f;
 		agent._radius = 20.0f;
 		agent._colour = ORANGE;
@@ -80,7 +74,7 @@ AI_Agent EnemySpawner::MakeEnemy(std::mt19937& gen)
 	case EnemyType::Ranged:
 		agent.Health = 10.0f;
 		agent.damage = 1.0f;
-		agent.pointVal = 25;
+		agent.pointVal = 50;
 		agent.maxSpeed = 200.0f;
 		agent._radius = 20.0f;
 		// No Colour needed
@@ -88,7 +82,7 @@ AI_Agent EnemySpawner::MakeEnemy(std::mt19937& gen)
 	case EnemyType::Triangle:
 		agent.Health = 1.0f;
 		agent.damage = 2.0f;
-		agent.pointVal = 25;
+		agent.pointVal = 50;
 		agent.maxSpeed = 400.0f;
 		agent._radius = 20.0f;
 		agent._colour = RED;
@@ -96,17 +90,19 @@ AI_Agent EnemySpawner::MakeEnemy(std::mt19937& gen)
 	case EnemyType::MiniBossH:
 		agent.Health = 50.0f;
 		agent.damage = 5.0f;
-		agent.pointVal = 250;
+		agent.pointVal = 1000;
 		agent.maxSpeed = 50.0f;
 		agent._radius = 40.0f;
+		agent.hasAura = true;
 		agent._colour = PURPLE;
 		break;
 	case EnemyType::MiniBossSp:
 		agent.Health = 50.0f;
 		agent.damage = 5.0f;
-		agent.pointVal = 150;
+		agent.pointVal = 1000;
 		agent.maxSpeed = 400.0f;
 		agent._radius = 40.0f;
+		agent.hasAura = true;
 		agent._colour = SKYBLUE;
 		break;
 	case EnemyType::BigBoss:
@@ -116,11 +112,11 @@ AI_Agent EnemySpawner::MakeEnemy(std::mt19937& gen)
 		agent.maxSpeed = 30.0f;
 		agent._radius = 50.0f;
 		agent._colour = BROWN;
+		agent.hasAura = true;
 		break;
 	}
 
-	for (int i = 0; i < scaleCount; i++)
-		agent.Scaling();
+	agent.ApplyDifficulty(level);
 
 	agent.active = true;
 	return agent;

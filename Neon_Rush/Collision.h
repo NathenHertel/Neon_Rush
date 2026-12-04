@@ -6,6 +6,7 @@
 #include "Config.h"
 #include "Particles.h"
 #include "LevelUp.h"
+#include "Shake.h"
 
 #include "raylib.h"
 

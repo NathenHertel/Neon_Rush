@@ -3,6 +3,7 @@
 #include "raymath.h"
 #include "Projectile.h"
 #include "Config.h"
+#include "Balance.h"
 
 #include <iostream>
 #include <vector>
@@ -14,7 +15,11 @@ public:
 	Vector2 pivot;
 	Vector2 v1, v2, v3;
 
-	Vector2 dir{ 0.0f, 0.0f };
+	Vector2 vel = { 0.0f, 0.0f };
+	Vector2 kick = { 0.0f, 0.0f };
+
+	float aimAngle = -PI / 2.0f;
+	bool aimInit = false;
 
 	float health = 9.0f;
 	float maxHealth = 9.0f;
@@ -34,12 +39,21 @@ public:
 
 	int level = 0;
 
-	bool rapidFireActive;
-	bool tripleShotActive;
+	bool rapidFireActive = false;
+	bool tripleShotActive = false; //changed to permanent powerup, can be removed if needed
+	int tripleLevel = 0;      // 0 = single shot, each level adds 2 bullets
 
 	int score = 0;
 	bool levelUp = false;
 	int shieldAmt = 0;
+
+	bool  dead = false;
+	int   rapidLevel = 0;               // permanent rapid-fire purchases
+
+	float shield = Balance::SHIELD_BASE;
+	float shieldMax = Balance::SHIELD_BASE;
+	float shieldCooldownTimer = 0.0f;   // > 0 while recharging
+	float waveCooldownTimer = 0.0f;     // 0 = ready
 
 	bool spawnMiniBoss = false;
 
@@ -67,9 +81,14 @@ public:
 
 	float SpeedMultiplier = 1.0f;
 
+	int ScreenClearCost = 2000;
+
 	void setHealth(int damage);
 
-	void UpdateAim(Vector2 mousePos);
+	void TakeDamage(float dmg);
+	bool TryWaveClear();
+
+	void UpdateAim(Vector2 mousePos, float deltaTime = 1.0f / 60.0f);
 
 	void PowerUpdate(float deltaTime);
 
