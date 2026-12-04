@@ -1,15 +1,16 @@
 #include "Player.h"
 #include "Assets.h"
 #include "Shop.h"
+#include "GamepadInput.h"
+#include "Shake.h"
 
 void Player::setHealth(int damage)
 {
 	health = health - damage;
 }
 
-void Player::UpdateAim(Vector2 mousePos)
+void Player::UpdateAim(Vector2 mousePos, float deltaTime)
 {
-	// ---------- CREATE / ROTATE TRIANGLE ----------
 	Vector2 o1 = { 0.0f, -50.0f };
 	Vector2 o2 = { -25.0f, 20.0f };
 	Vector2 o3 = { 25.0f, 20.0f };
@@ -19,7 +20,15 @@ void Player::UpdateAim(Vector2 mousePos)
 
 	pivot = { _pos.x + c.x, _pos.y + c.y };
 
-	float rad = atan2f(mousePos.y - pivot.y, mousePos.x - pivot.x) + PI / 2.0f;
+	float target = atan2f(mousePos.y - pivot.y, mousePos.x - pivot.x);
+	if (!aimInit) { aimAngle = target; aimInit = true; }
+
+	float diff = target - aimAngle;
+	while (diff > PI) diff -= 2.0f * PI;
+	while (diff < -PI) diff += 2.0f * PI;
+	aimAngle += diff * (1.0f - expf(-Balance::AIM_TURN_SPEED * deltaTime));
+
+	float rad = aimAngle + PI / 2.0f;
 
 	auto rot = [&](Vector2 o)
 		{
@@ -38,30 +47,55 @@ void Player::UpdateAim(Vector2 mousePos)
 	v3 = rot(o3);
 }
 
+void Player::TakeDamage(float dmg)
+{
+	if (dead || dmg <= 0.0f) return;
+
+	if (shield > 0.0f)
+	{
+		float absorbed = std::min(shield, dmg);
+		shield -= absorbed;
+		dmg -= absorbed;
+		Shake::Add(0.12f);
+		if (shield <= 0.0001f)
+		{
+			shield = 0.0f;
+			shieldCooldownTimer = Balance::SHIELD_COOLDOWN;
+		}
+	}
+
+	if (dmg > 0.0f)
+	{
+		health -= dmg;
+		Shake::Add(0.35f);
+		if (health <= 0.0f)
+		{
+			if (hasExtraLife) { health = maxHealth; hasExtraLife = false; }
+			else { health = 0.0f; dead = true; }
+		}
+	}
+}
+
+bool Player::TryWaveClear()
+{
+	if (waveCooldownTimer > 0.0f) return false;
+	waveCooldownTimer = Balance::WAVE_CLEAR_COOLDOWN;
+	return true;
+}
+
 void Player::PowerUpdate(float deltaTime)
 {
-	if (rapidFireActive)
+	fireInterval = baseFireInterval * powf(0.9f, (float)rapidLevel);
+	shotCount = 1 + 2 * tripleLevel;
+
+	if (shieldCooldownTimer > 0.0f)
 	{
-		rapidFireTimer -= deltaTime;
-		if (rapidFireTimer <= 0.0f)
-		{
-			rapidFireActive = false;
-			rapidFireTimer = 0.0f;
-		}
+		shieldCooldownTimer -= deltaTime;
+		if (shieldCooldownTimer <= 0.0f) { shieldCooldownTimer = 0.0f; shield = shieldMax; }
 	}
 
-	if (tripleShotActive)
-	{
-		tripleShotTimer -= deltaTime;
-		if (tripleShotTimer <= 0.0f)
-		{
-			tripleShotActive = false;
-			tripleShotTimer = 0.0f;
-		}
-	}
-
-	fireInterval = baseFireInterval * (rapidFireActive ? 0.5f : 1.0f);
-	shotCount = tripleShotActive ? 3 : 1;
+	if (waveCooldownTimer > 0.0f)
+		waveCooldownTimer = std::max(0.0f, waveCooldownTimer - deltaTime);
 }
 
 void Player::StartBurst(float& fireTimer)
@@ -89,16 +123,18 @@ void Player::UpdateShooting(Vector2 mousePos, std::vector<Bullet>& bullets, floa
 
 		if (length > 0.0f)
 		{
-			float baseAngle = atan2f(dy, dx);
+			float baseAngle = aimAngle;
 
-			// ---- fan goes here, replacing the old SpawnBullet(bullets, baseAngle, 500.0f) ----
-			float spread = 15.0f * DEG2RAD;
+			float spread = std::max(7.0f, 12.0f - 1.5f * tripleLevel) * DEG2RAD;
 
 			for (int i = 0; i < shotCount; i++)
 			{
 				float offset = (i - (shotCount - 1) / 2.0f) * spread;
-				SpawnBullet(bullets, baseAngle + offset, 500.0f);
+				SpawnBullet(bullets, baseAngle + offset, 1200.0f);
 			}
+
+			vel.x -= cosf(baseAngle) * Balance::RECOIL_IMPULSE;
+			vel.y -= sinf(baseAngle) * Balance::RECOIL_IMPULSE;
 		}
 
 		bulletsToSpawn--;
@@ -122,23 +158,23 @@ void Player::DrawPlayer(Texture texture)
 
 void Player::HandleMovement(float deltaTime)
 {
-	// ---------- MOVEMENT ----------
+	float EffectiveSpeed = playerSpeed * SpeedMultiplier;
 
-	// ----- RIGHT -----
-	if (IsKeyDown(KEY_RIGHT)) _pos.x += playerSpeed;
-	else if (IsKeyDown(KEY_D)) _pos.x += playerSpeed;
+	if (IsKeyDown(KEY_RIGHT)) _pos.x += EffectiveSpeed;
+	else if (IsKeyDown(KEY_D)) _pos.x += EffectiveSpeed;
 
-	// ----- LEFT -----
-	if (IsKeyDown(KEY_LEFT)) _pos.x -= playerSpeed;
-	else if (IsKeyDown(KEY_A)) _pos.x -= playerSpeed;
+	if (IsKeyDown(KEY_LEFT)) _pos.x -= EffectiveSpeed;
+	else if (IsKeyDown(KEY_A)) _pos.x -= EffectiveSpeed;
 
-	// ----- UP -----
-	if (IsKeyDown(KEY_UP)) _pos.y -= playerSpeed;
-	else if (IsKeyDown(KEY_W)) _pos.y -= playerSpeed;
+	if (IsKeyDown(KEY_UP)) _pos.y -= EffectiveSpeed;
+	else if (IsKeyDown(KEY_W)) _pos.y -= EffectiveSpeed;
 
-	// ----- DOWN -----
-	if (IsKeyDown(KEY_DOWN)) _pos.y += playerSpeed;
-	else if (IsKeyDown(KEY_S)) _pos.y += playerSpeed;
+	if (IsKeyDown(KEY_DOWN)) _pos.y += EffectiveSpeed;
+	else if (IsKeyDown(KEY_S)) _pos.y += EffectiveSpeed;
+
+	Vector2 pad = Pad::Move();
+	_pos.x += pad.x * EffectiveSpeed;
+	_pos.y += pad.y * EffectiveSpeed;
 
 	_pos.x = Clamp(_pos.x, _radius, screenWidth - _radius);
 	_pos.y = Clamp(_pos.y, _radius, screenHeight - _radius);
@@ -147,8 +183,9 @@ void Player::HandleMovement(float deltaTime)
 void Player::SpawnBullet(std::vector<Bullet>& bullets, float angleRad, float speed)
 {
 	Bullet b;
-	b._pos = v1;                  // tip of the ship
+	b._pos = v1;
 	b._radius = 5.0f;
+	b._colour = GREEN;
 	b._vel = { cosf(angleRad) * speed, sinf(angleRad) * speed };
 	bullets.push_back(b);
 }
@@ -170,8 +207,13 @@ void Player::Reset()
 	points = 0;
 	rapidFireActive = false;
 	rapidFireTimer = 0.0f;
-	tripleShotActive = false;
+	tripleLevel = 0;
 	tripleShotTimer = 0.0f;
 	hasExtraLife = false;
 	playerSpeed = 10.0f;
+	SpeedMultiplier = 1.0f;
+	dead = false; rapidLevel = 0;
+	ScreenClearCost = 2000;
+	shieldMax = Balance::SHIELD_BASE; shield = shieldMax;
+	shieldCooldownTimer = 0.0f; waveCooldownTimer = 0.0f;
 }

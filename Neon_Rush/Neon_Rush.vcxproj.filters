@@ -137,11 +137,23 @@
     <ClInclude Include="Gamecontext.h">
       <Filter>Header Files\System</Filter>
     </ClInclude>
+    <ClInclude Include="ShopScene.h">
+      <Filter>Header Files\Scenes</Filter>
+    </ClInclude>
     <ClInclude Include="Shop.h">
       <Filter>Header Files\Player</Filter>
     </ClInclude>
-    <ClInclude Include="ShopScene.h">
-      <Filter>Header Files\Scenes</Filter>
+    <ClInclude Include="Balance.h">
+      <Filter>Header Files\System</Filter>
+    </ClInclude>
+    <ClInclude Include="GamepadInput.h">
+      <Filter>Header Files\System</Filter>
+    </ClInclude>
+    <ClInclude Include="Hud.h">
+      <Filter>Header Files\Visuals</Filter>
+    </ClInclude>
+    <ClInclude Include="Shake.h">
+      <Filter>Header Files\System</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

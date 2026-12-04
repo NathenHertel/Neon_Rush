@@ -3,13 +3,15 @@
 #include "raylib.h"
 #include "raymath.h"
 #include "Projectile.h"
+#include "Balance.h"
+#include "Player.h"
 
 #include <cmath>
 #include <iostream>
 #include <vector>
 
 // ----- Enum of All possible Enemy Types -----
-enum class EnemyType { Melee, Square, Ranged, Triangle, MiniBossH, MiniBossSp };
+enum class EnemyType { Melee, Square, Ranged, Triangle, MiniBossH, MiniBossSp, BigBoss};
 
 class AI_Agent
 {
@@ -32,6 +34,7 @@ public:
 	float expAmount{ 0 };
 	float shootTimer{ 1.5f };
 	float shootInterval{ 1.5f };
+	float bulletSpeed{ 180.0f };
 
 	// --- Integers ---
 	int pointVal = 0;
@@ -44,6 +47,8 @@ public:
 
 	// --- Other ---
 	Vector2 _Pos{ 0.0f, 0.0f };
+	Vector2 knock{ 0.0f, 0.0f };
+	Vector2 Velocity{ 0.0f, 0.0f };
 	Color _colour{ BLUE };
 
 	// --- Default Enemy Type ---
@@ -56,7 +61,7 @@ public:
 
 	virtual ~AI_Agent() {};
 
-	static void Update(float deltaTime, Vector2 playerPos, std::vector<AI_Agent>& Enemies, std::vector<Bullet>& EnemyBullets);
+	static void Update(float deltaTime, Vector2 playerPos, std::vector<AI_Agent>& Enemies, std::vector<Bullet>& EnemyBullets, Player& _player);
 	virtual void Draw(Texture texture, int screenWidth, int screenHeight);
 
 	virtual void drawAura();
@@ -70,9 +75,11 @@ public:
 	void setHealth(float dmg);
 
 	void Scaling();
+	void ApplyDifficulty(int level);
 
 	void SpeedAura(std::vector<AI_Agent>& Enemies);
 	void HealthAura(std::vector<AI_Agent>& Enemies);
+	void SlowAura(Player& _player);
 
 	void MoveToPlayer(Vector2& targetPos, float speed, float deltaTime);
 	void ShootAtPlayer(Vector2& targetPos, float deltaTime, std::vector<Bullet>& EnemyBullets);

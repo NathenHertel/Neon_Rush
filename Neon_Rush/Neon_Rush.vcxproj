@@ -144,6 +144,18 @@
       <AdditionalLibraryDirectories>C:\GameDev\SDL3\lib\x64</AdditionalLibraryDirectories>
       <AdditionalDependencies>opengl32.lib;user32.lib;gdi32.lib;shell32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+    <PreBuildEvent>
+      <Command>set "PKG=$(SolutionDir)Package\NeonRush"
+if exist "%PKG%" rmdir /S /Q "%PKG%"
+mkdir "%PKG%"
+copy /Y "$(TargetPath)" "%PKG%\"
+xcopy /E /I /Y "$(ProjectDir)Fonts" "%PKG%\Fonts"
+xcopy /E /I /Y "$(ProjectDir)Textures" "%PKG%\Textures"
+xcopy /E /I /Y "$(ProjectDir)SoundEffects" "%PKG%\SoundEffects"
+xcopy /E /I /Y "$(ProjectDir)Music" "%PKG%\Music"
+if exist "$(ProjectDir)Highscore.txt" copy /Y "$(ProjectDir)Highscore.txt" "%PKG%\"
+powershell -NoProfile -Command "Compress-Archive -Path '$(SolutionDir)Package\NeonRush' -DestinationPath '$(SolutionDir)NeonRush.zip' -Force"</Command>
+    </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Agent.cpp" />
@@ -160,11 +172,14 @@
   <ItemGroup>
     <ClInclude Include="Agent.h" />
     <ClInclude Include="Assets.h" />
+    <ClInclude Include="Balance.h" />
     <ClInclude Include="Collision.h" />
     <ClInclude Include="Config.h" />
     <ClInclude Include="EnemySpawning.h" />
     <ClInclude Include="Gamecontext.h" />
     <ClInclude Include="GameOverScene.h" />
+    <ClInclude Include="GamepadInput.h" />
+    <ClInclude Include="Hud.h" />
     <ClInclude Include="LevelUp.h" />
     <ClInclude Include="LevelUpScene.h" />
     <ClInclude Include="MainMenuScene.h" />
@@ -176,6 +191,7 @@
     <ClInclude Include="Projectile.h" />
     <ClInclude Include="SceneManager.h" />
     <ClInclude Include="Serialization.h" />
+    <ClInclude Include="Shake.h" />
     <ClInclude Include="Shop.h" />
     <ClInclude Include="ShopScene.h" />
   </ItemGroup>

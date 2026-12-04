@@ -1,7 +1,10 @@
 #pragma once
 
-constexpr int screenWidth = 1280;
-constexpr int screenHeight = 720;
+constexpr int windowWidth = 1280;
+constexpr int windowHeight = 720;
+
+constexpr int screenWidth = 1600;
+constexpr int screenHeight = 900;
 
 constexpr float size = 45.0f;
 

@@ -10,40 +10,13 @@ void PlayerProjectileCheck(std::vector<Bullet>& enemyBullets, Player& player, bo
         {
             if (!b._disabled && CheckCollisionCircles(b._pos, b._radius, player._pos, player._radius))
             {
-
-                // ----- Disable Enemy Bullet -----
                 b._disabled = true;
+                player.TakeDamage(b.damage);
+                if (player.dead) _gameOver = true;
 
-                // ----- Deal Damage To Player -----
-                // & check if player is dead
-                int dealt = static_cast<int>(std::round(b.damage));
-                player.setHealth(dealt);
-                if (player.health <= 0)
-                {
-                    if (!player.hasExtraLife)
-                    {
-                        _gameOver = true;
-                    }
-                    else
-                    {
-                        std::cout << "You have a second chance" << std::endl;
-                        player.health = player.maxHealth;
-                        player.hasExtraLife = false;
-                    }
-
-                    continue;
-                }
             }
         }
-        else
-        {
-            if (!b._disabled && CheckCollisionCircles(b._pos, b._radius, player._pos, player._radius))
-            {
-                std::cout << "shield hit by BULLET, now " << player.shieldAmt << std::endl;
-                b._disabled = true;
-                player.shieldAmt -= 1;
-            }
-        }
+
     }
 }
 
@@ -69,8 +42,13 @@ void EnemyProjectileCheck(std::vector<Bullet>& bullets, std::vector<AI_Agent>& e
             bullets[i]._disabled = true;
             enemies[j].setHealth(dmg);
 
+            float mass = std::max(1.0f, enemies[j]._radius / 20.0f);
+            enemies[j].knock = Vector2Add(enemies[j].knock, Vector2Scale(Vector2Normalize(bullets[i]._vel), Balance::KNOCKBACK / mass));
+
             if (enemies[j].Health <= 0)
             {
+                Shake::Add(0.04f);
+
                 SpawnDeathParticles(particles, enemies[j].GetPos(), gen);
                 enemies[j].active = false;
                 PlaySound(EnemyDeath);
@@ -81,14 +59,14 @@ void EnemyProjectileCheck(std::vector<Bullet>& bullets, std::vector<AI_Agent>& e
                 switch (enemies[j].type)
                 {
                 case EnemyType::Melee:
-                    _score += 10; 
+                    _score += 10;
                     player.points += enemies[j].pointVal;
                     break;
-                case EnemyType::Square:   
+                case EnemyType::Square:
                     _score += 40;
                     player.points += enemies[j].pointVal;
                     break;
-                case EnemyType::Ranged:   
+                case EnemyType::Ranged:
                     _score += 20;
                     player.points += enemies[j].pointVal;
                     break;
@@ -123,33 +101,8 @@ void EnemyDamage(bool& gameOver, std::vector<AI_Agent>& enemies, Player& player,
 
         if (a.CheckOverlapWithOtherAgent(AIpos1, player._pos, a._radius, player._radius))
         {
-            if (player.shieldAmt <= 0)
-            {
-                int dealt = static_cast<int>(std::round(a.damage));
-                player.setHealth(dealt);
-
-                if (player.health <= 0)
-                {
-                    if (!player.hasExtraLife)
-                    {
-                        PlaySound(enemyVoice);
-                        gameOver = true;
-                    }
-                    else
-                    {
-                        std::cout << "You have a second chance" << std::endl;
-                        player.health = player.maxHealth;
-                        player.hasExtraLife = false;
-                    }
-
-                    break;
-                }
-            }
-            else
-            {
-                std::cout << "shield hit by ENEMY, now " << player.shieldAmt << std::endl;
-                player.shieldAmt -= 1;
-            }
+            player.TakeDamage(a.damage);
+            if (player.dead) { PlaySound(enemyVoice); gameOver = true; break; }
         }
     }
 }
