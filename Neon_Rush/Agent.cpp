@@ -1,4 +1,5 @@
 #include "Agent.h"
+#include "Config.h"
 
 AI_Agent::AI_Agent()
 {
@@ -30,6 +31,7 @@ void AI_Agent::Update(float deltaTime, Vector2 playerPos, std::vector<AI_Agent>&
 	{
 		enemy.speedMultiplier = 1.0f;
 		enemy.healthMultiplier = 1.0f;
+		if (enemy.hpBarTimer > 0.0f) enemy.hpBarTimer -= deltaTime;
 	}
 
 	for (auto& enemy : Enemies)
@@ -61,6 +63,17 @@ void AI_Agent::Update(float deltaTime, Vector2 playerPos, std::vector<AI_Agent>&
 			enemy.MoveToPlayer(playerPos, enemy.maxSpeed * enemy.speedMultiplier, deltaTime);
 			break;
 		}
+		
+		// ----- Bounce off the walls ----
+		const float vx = enemy.vel.x + enemy.knock.x;
+		const float vy = enemy.vel.y + enemy.knock.y;
+		const float r = enemy._radius;
+		const float b = Balance::ENEMY_WALL_BOUNCE;
+
+		if (enemy._Pos.x < r) { enemy._Pos.x = r;                if (vx < 0) { enemy.knock.x = -vx * b; enemy.vel.x = 0.0f; } }
+		if (enemy._Pos.x > screenWidth - r) { enemy._Pos.x = screenWidth - r;  if (vx > 0) { enemy.knock.x = -vx * b; enemy.vel.x = 0.0f; } }
+		if (enemy._Pos.y < r) { enemy._Pos.y = r;                if (vy < 0) { enemy.knock.y = -vy * b; enemy.vel.y = 0.0f; } }
+		if (enemy._Pos.y > screenHeight - r) { enemy._Pos.y = screenHeight - r; if (vy > 0) { enemy.knock.y = -vy * b; enemy.vel.y = 0.0f; } }
 	}
 
 	for (size_t i = 0; i < Enemies.size(); ++i)
@@ -258,6 +271,28 @@ void AI_Agent::DrawSquare()
 void AI_Agent::setHealth(float dmg)
 {
 	Health = Health - (dmg / healthMultiplier);
+	hpBarTimer = 2.0f;
+}
+
+void AI_Agent::DrawHealthBar()
+{
+	if (hpBarTimer <= 0.0f || maxHealth <= 0.0f) return;
+
+	const float frac = Clamp(Health / maxHealth, 0.0f, 1.0f);
+	const float a = fminf(1.0f, hpBarTimer / 0.5f); // fades out over the last half second
+
+	// Draw a health bar below the enemy, with color based on health fraction
+	const bool textured = (type == EnemyType::Melee || type == EnemyType::Ranged);
+	const float below = (textured ? _radius * 1.5f : _radius) + 6.0f;
+
+	const float w = _radius * 2.0f;
+	Rectangle bar = { _Pos.x - w / 2.0f, _Pos.y + below, w, 5.0f };
+
+	Color fill = frac > 0.5f ? GREEN : (frac > 0.25f ? ORANGE : RED);
+
+	DrawRectangleRec(bar, Fade(BLACK, 0.7f * a));
+	DrawRectangleRec({ bar.x, bar.y, bar.width * frac, bar.height }, Fade(fill, a));
+	DrawRectangleLinesEx(bar, 1.0f, Fade(WHITE, 0.6f * a));
 }
 
 void AI_Agent::DrawTriangle()

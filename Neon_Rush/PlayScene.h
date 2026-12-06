@@ -220,6 +220,9 @@ public:
             }
         }
 
+        for (auto& e : enemies)
+            if (e.active) e.DrawHealthBar();
+
         for (auto& b : enemyBullets) b.Draw();
         for (auto& b : bullets)      b.Draw();
 

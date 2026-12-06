@@ -19,6 +19,7 @@ public:
 	// --- Floats ---
 	float Health{ 10.0f };
 	float maxHealth{ 10.0f };
+	float hpBarTimer{ 0.0f };
 	float damage{ 3.0f };
 	float maxSpeed{ 50.0f };
 	float _radius{ 5.0f };
@@ -34,6 +35,7 @@ public:
 	float shootTimer{ 1.5f };
 	float shootInterval{ 1.5f };
 	float bulletSpeed{ 180.0f };
+	
 
 	// --- Vectors ---
 	Vector2 knock{ 0.0f, 0.0f }; 
@@ -74,6 +76,7 @@ public:
 	Vector2 GetPos();
 
 	void setHealth(float dmg);
+	void DrawHealthBar();
 
 	void Scaling();
 	void ApplyDifficulty(int level);

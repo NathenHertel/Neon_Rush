@@ -9,12 +9,14 @@ namespace Balance
     constexpr float PLAYER_GRIP = 9.0f;    // how fast you reach full speed while steering (higher = snappier)
     constexpr float PLAYER_DRIFT = 2.2f;    // how slowly you stop when you let go (lower = more slide)
     constexpr float WALL_BOUNCE = 0.75f;    // 0 = stick to walls, 1 = perfect bounce
+    constexpr float ENEMY_WALL_BOUNCE = 0.8f;   // Same as above, but for the enemies
     constexpr float AIM_TURN_SPEED = 14.0f;   // higher = snappier aim, lower = heavier ship
     constexpr float RECOIL_IMPULSE = 110.0f;  // px/s pushed backwards per volley
     constexpr float HIT_KNOCK = 350.0f;  // px/s shove when an enemy hits you
     constexpr float KNOCKBACK = 260.0f;  // px/s shove on an enemy per bullet hit
     constexpr float KNOCK_DRAG = 7.0f;    // how fast knockback fades
     constexpr float KICK_DRAG = 5.0f;    // how fast bounces/knockback fade (higher = shorter)
+
 
     // ----- Player -----
 	constexpr float HP_PER_LEVEL = 1.0f;   // extra max health per level
