@@ -26,7 +26,7 @@ public:
 	Vector2 texPos;
 
 	int Level = 0;
-	int EnemyAmt = 5;
+	int EnemyAmt = 25;
 
 	int amountOfShots = 0;
 	int bulletsToSpawn = 0;
@@ -34,8 +34,8 @@ public:
 
 	bool levelUp = false;
 
-	float fireInterval = 1.0f;
-	static constexpr float masterFireInt = 1.0f;
+	float fireInterval = 0.01f;
+	static constexpr float masterFireInt = 1.0;
 	float delayBetweenShots = 0.1f;
 
 	float _radius = 20.0f;
