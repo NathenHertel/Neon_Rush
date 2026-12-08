@@ -17,21 +17,16 @@ struct GameContext
     std::function<void()> startGame;     // fresh PlayScene
     std::function<void()> goToMenu;      // back to MainMenuScene
 
-    bool loadOnStart = false;            // main menu sets this, PlayScene reads it
-    std::function<bool()> saveGame;      // PlayScene fills this in, PauseScene calls it
-
     int highScore = 0;
 
     void LoadHighScore()
     {
-        std::ifstream file("Highscore.txt");
+        std::ifstream file("highscore.txt");
         int savedScore = 0;
 
         if (file >> savedScore && savedScore > highScore)
-        {
             highScore = savedScore;
-        }
-    };
+    }
 
     void UpdateHighScore(int score)
     {
@@ -39,13 +34,9 @@ struct GameContext
 
         highScore = score;
 
-        std::ofstream file("Highscore.txt");
+        std::ofstream file("highscore.txt");
 
         if (file)
-        {
-            file << highScore << std::endl;
-        }
-    };
-
-    int finalScore = 0;
+            file << highScore << '\n';
+    }
 };

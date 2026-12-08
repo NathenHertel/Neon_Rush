@@ -1,10 +1,13 @@
+
 #pragma once
 
 #include <iostream>
 #include <vector>
 
 #include "raylib.h"
+#include "raymath.h"
 
+// ----- OUR FILES -----
 #include "Agent.h"
 #include "Projectile.h"
 #include "Player.h"
@@ -13,20 +16,14 @@
 #include "EnemySpawning.h"
 #include "Collision.h"
 #include "Serialization.h"
-#include "Balance.h"
-#include "Hud.h"
-#include "GamepadInput.h"
-#include "Shake.h"
 
 #include "SceneManager.h"
 #include "GameContext.h"
 
-#include "Assets.h"
-
+// Overlays
 #include "PauseScene.h"
 #include "LevelUpScene.h"
 #include "GameOverScene.h"
-#include "ShopScene.h"
 
 class PlayScene : public Scene
 {
@@ -34,71 +31,40 @@ class PlayScene : public Scene
 
     GameContext& ctx;
 
-    Player        player;
-    EnemySpawner  spawner;
+    Player player;
+    EnemySpawner spawner;
 
-    std::vector<AI_Agent>      enemies;
-    std::vector<AI_Agent>      enemiesSquare;
-    std::vector<AI_Agent>      enemiesTriangle;
-    std::vector<Bullet>        bullets;
-    std::vector<Bullet>        enemyBullets;
+    std::vector<AI_Agent> enemies;
+    std::vector<AI_Agent> enemiesSquare;
+    std::vector<AI_Agent> enemiesTriangle;
+    std::vector<Bullet> bullets;
+    std::vector<Bullet> enemyBullets;
     std::vector<DeathParticle> deathParticles;
 
-    bool  gameOver = false;
+    int score = 0;
+    bool gameOver = false;
     float fireTimer = 0.0f;
     float dmgTimer = DMG_INTERVAL;
-
-    float   waveFx = 0.6f;
-    Vector2 waveFxPos{ 0, 0 };
-    float   bannerTimer = 0.0f;
-
-    bool    usingPad = false;
-    Vector2 padAim{ 0.0f, -1.0f };
 
 public:
 
     explicit PlayScene(GameContext& c)
         : ctx(c), spawner(0.5f, player.EnemyAmt)
     {
-        ctx.finalScore = 0;
         player._pos = { screenWidth / 2, screenHeight / 2 };
         player._radius = 40.0f;
-
-        player.EnemyAmt = Balance::MaxEnemies(0);
-        spawner.SetLevel(0);
-        ResetShopCosts();
     }
-
-    void OnEnter() override
-    {
-        ctx.saveGame = [this] { return Save(); };
-
-        if (ctx.loadOnStart)
-        {
-            ctx.loadOnStart = false;
-            Load();
-        }
-    }
-
-    void OnExit() override { ctx.saveGame = nullptr; }
 
     void Update(float dt) override
     {
-        if (IsKeyPressed(KEY_ESCAPE) || Pad::Start()) { scenes->Push<PauseScene>(ctx); return; }
-        if (IsKeyPressed(KEY_TAB) || Pad::Back()) { scenes->Push<ShopScene>(player, ctx); return; }
+        if (IsKeyPressed(KEY_ESCAPE))
+        {
+            scenes->Push<PauseScene>(ctx);
+            return;
+        }
+
         if (IsKeyPressed(KEY_F5)) Save();
         if (IsKeyPressed(KEY_F9)) Load();
-        if (IsKeyPressed(KEY_Q) || Pad::Bomb() && player.TryWaveClear())
-        {
-            if (player.points >= player.ScreenClearCost)
-            {
-                player.points -= player.ScreenClearCost;
-                player.ScreenClearCost = player.ScreenClearCost * 2;
-                WaveClear();
-            }
-        }
-        if (waveFx < 0.6f) waveFx += dt;
-        if (bannerTimer > 0.0f) bannerTimer -= dt;
 
         UpdateDeathParticles(deathParticles, dt);
 
@@ -106,62 +72,82 @@ public:
         dmgTimer += dt;
 
         spawner.Update(dt, enemies, ctx.rng);
+
+        // ----- Player Movement -----
         player.HandleMovement(dt);
 
-        Vector2 mouse = GetAimPoint();
+        // ----- Player Damage Flash -----
+        player.UpdateDamageFlash(dt);
 
-        if ((IsMouseButtonDown(MOUSE_LEFT_BUTTON) || IsKeyDown(KEY_SPACE) || Pad::Fire()) &&
+        // ----- Shooting -----
+        Vector2 mouse = GetMousePosition();
+
+        if ((IsMouseButtonDown(MOUSE_LEFT_BUTTON) ||
+            IsKeyDown(KEY_SPACE)) &&
             fireTimer >= player.fireInterval)
         {
             player.StartBurst(fireTimer);
         }
 
-        player.PowerUpdate(dt);
-
         player.UpdateAim(mouse);
 
         size_t bulletsBefore = bullets.size();
 
-        player.UpdateShooting(mouse, bullets, dt, fireTimer, screenWidth, screenHeight);
+        player.UpdateShooting(
+            mouse, bullets, dt, fireTimer,
+            screenWidth, screenHeight);
 
+        // Play laser sound
         if (bullets.size() > bulletsBefore)
         {
-            PlaySound(ctx.assets.LaserShot);
+            PlaySound(ctx.assets.laserShot);
         }
 
         for (auto& b : bullets)
+        {
             b.Update(dt, screenWidth, screenHeight);
+        }
 
-        AI_Agent::Update(dt, player._pos, enemies, enemyBullets, player);
+        // ----- AI and Collision -----
+        AI_Agent::Update(
+            dt, player._pos, enemies, enemyBullets);
 
-        PlayerProjectileCheck(enemyBullets, player, gameOver, dt);
+        PlayerProjectileCheck(
+            enemyBullets, player, gameOver, dt);
 
-        ctx.UpdateHighScore(player.score);
+        ctx.UpdateHighScore(score);
 
-        EnemyProjectileCheck(bullets, enemies, deathParticles, player, player.score, ctx.rng, player.damage, ctx.assets.EnemyDeath);
+        EnemyProjectileCheck(
+            bullets,
+            enemies,
+            deathParticles,
+            player,
+            score,
+            ctx.rng,
+            player.damage,
+            ctx.assets.EnemyDeath);
+
         ResetCollision(enemies, bullets, enemyBullets);
 
+        // ----- Enemy Damage -----
         if (dmgTimer >= DMG_INTERVAL)
         {
-            EnemyDamage(gameOver, enemies, player, ctx.assets.enemyVoice);
+            EnemyDamage(
+                gameOver, enemies,
+                player, ctx.assets.enemyVoice);
+
             dmgTimer = 0.0f;
         }
 
+        // ----- State Transitions -----
         if (gameOver)
         {
-            ctx.finalScore = player.score;
-            spawner.ResetAll(player.EnemyAmt);
             scenes->Push<GameOverScene>(ctx);
         }
         else if (player.levelUp)
         {
-            player.EnemyAmt = Balance::MaxEnemies(player.level);
-            spawner.SetLevel(player.level);
-            if (player.level % 5 == 0) spawner.SpawnMiniBoss();
-            if (player.level % 10 == 0) spawner.SpawnBigBoss();
-            scenes->Push<LevelUpScene>(player, spawner, ctx.assets.font);
-            PlaySound(ctx.assets.Upgrade);
-            bannerTimer = 1.5f;
+            scenes->Push<LevelUpScene>(
+                player, spawner, ctx.assets.Upgrade);
         }
     }
 
@@ -172,18 +158,10 @@ public:
 
     void Render() override
     {
+        // ----- Draw Player -----
         player.DrawPlayer(ctx.assets.player);
 
-        for (auto& enemy : enemies)
-        {
-            if (!enemy.active) continue;
-
-            if (enemy.type == EnemyType::MiniBossSp ||
-                enemy.type == EnemyType::MiniBossH ||
-                enemy.type == EnemyType::BigBoss)
-                enemy.drawAura();
-        }
-
+        // ----- Draw Enemies -----
         for (auto& e : enemies)
         {
             if (!e.active) continue;
@@ -193,136 +171,174 @@ public:
             case EnemyType::Square:
                 e.DrawSquare();
                 break;
+
             case EnemyType::Triangle:
                 e.DrawTriangle();
                 break;
+
             case EnemyType::Melee:
-                e.Draw(ctx.assets.enemy, screenWidth, screenHeight);
-                break;
             case EnemyType::Ranged:
-                e.Draw(ctx.assets.enemy, screenWidth, screenHeight);
-                break;
-            case EnemyType::MiniBossH:
-                e.DrawSquare();
-                break;
-            case EnemyType::MiniBossSp:
-                e.DrawSquare();
-                break;
-            case EnemyType::BigBoss:
-                e.DrawSquare();
+                e.Draw(
+                    ctx.assets.enemy,
+                    screenWidth,
+                    screenHeight);
                 break;
             }
         }
 
-        for (auto& b : enemyBullets) b.Draw();
-        for (auto& b : bullets)      b.Draw();
+        // ----- Draw Bullets -----
+        for (auto& b : enemyBullets)
+            b.Draw();
 
+        for (auto& b : bullets)
+            b.Draw();
+
+        // ----- Death Particles -----
         DrawDeathParticles(deathParticles);
 
-        const float highScoreFontSize = 24.0f;
-        const float highScoreSpacing = 5.0f;
-        const int padding = 40;
+        // ----- Score and Health HUD -----
+        const char* hud = TextFormat(
+            "Score: %d, Health: %d/%d, Enemy Amount: %d",
+            score,
+            player.health,
+            player.maxHealth,
+            player.EnemyAmt);
+
+        DrawRectangle(
+            5, 5, MeasureText(hud, 20) + 8,
+            24, BLACK);
+
+        DrawText(hud, 6, 6, 20, GREEN);
+
+        // ============================
+        //           XP BAR
+        // ============================
+
+        int xpBarWidth = 400;
+        int xpBarHeight = 25;
+
+        int xpBarX =
+            (GetScreenWidth() - xpBarWidth) / 2;
+
+        int xpBarY =
+            GetScreenHeight() - 45;
+
+        // Calculate XP progress
+        float xpProgress = 0.0f;
+
+        if (player.requiredExp > 0.0f)
+        {
+            xpProgress =
+                player._exp / player.requiredExp;
+        }
+
+        xpProgress = Clamp(xpProgress, 0.0f, 1.0f);
+
+        // XP bar background
+        DrawRectangle(
+            xpBarX,
+            xpBarY,
+            xpBarWidth,
+            xpBarHeight,
+            DARKGRAY);
+
+        // Purple XP fill
+        DrawRectangle(
+            xpBarX,
+            xpBarY,
+            (int)(xpBarWidth * xpProgress),
+            xpBarHeight,
+            PURPLE);
+
+        // White border
+        DrawRectangleLines(
+            xpBarX,
+            xpBarY,
+            xpBarWidth,
+            xpBarHeight,
+            WHITE);
+
+        // Level and XP text
+        const char* xpText = TextFormat(
+            "Level %d | XP: %.0f / %.0f",
+            player.Level,
+            player._exp,
+            player.requiredExp);
+
+        // Draw text inside XP bar
+        DrawText(
+            xpText,
+            xpBarX +
+            (xpBarWidth - MeasureText(xpText, 20)) / 2,
+            xpBarY + 3,
+            20,
+            WHITE);
+
+        // ============================
+        //         HIGH SCORE
+        // ============================
+
+        const int highScoreFontSize = 24;
+        const int padding = 10;
 
         const char* highScoreText =
             TextFormat("High Score: %d", ctx.highScore);
 
-        const Vector2 textSize = MeasureTextEx(ctx.assets.font, highScoreText, highScoreFontSize, highScoreSpacing);
+        const int highScoreWidth =
+            MeasureText(highScoreText, highScoreFontSize);
 
-        const float highScoreX = screenWidth - padding - textSize.x;
+        const int highScoreX =
+            screenWidth - padding - highScoreWidth;
 
-        DrawRectangle(highScoreX - 5, 5, textSize.x + 10, textSize.y + 8, BLACK);
+        DrawRectangle(
+            highScoreX - 5,
+            5,
+            highScoreWidth + 10,
+            highScoreFontSize + 8,
+            BLACK);
 
-        DrawTextEx(ctx.assets.font, highScoreText, { highScoreX, 9 }, highScoreFontSize, highScoreSpacing, GOLD);
-
-        Hud::Draw(player, ctx.assets.font);
-
-        if (waveFx < 0.6f)
-        {
-            float t = waveFx / 0.6f, r = t * 1500.0f;
-            DrawRing(waveFxPos, fmaxf(0.0f, r - 12.0f), r, 0.0f, 360.0f, 96, Fade(SKYBLUE, 1.0f - t));
-        }
-        if (bannerTimer > 0.0f)
-        {
-            const char* msg = TextFormat("LEVEL %d", player.level);
-            Vector2 ms = MeasureTextEx(ctx.assets.font, msg, 48, 2.0f);
-            DrawTextEx(ctx.assets.font, msg, { (screenWidth - ms.x) / 2.0f, 110.0f }, 48, 2.0f,
-                Fade(GOLD, fminf(1.0f, bannerTimer / 0.5f)));
-        }
+        DrawText(
+            highScoreText,
+            highScoreX,
+            9,
+            highScoreFontSize,
+            GOLD);
     }
 
 private:
-    bool Save()
+
+    // ----- Save Game -----
+    void Save()
     {
-        const SaveResult r = SaveGame("save.json", player, enemies, bullets, enemyBullets, deathParticles, player.score);
-        if (r) std::cout << "Game Saved" << std::endl;
-        else std::cout << "Save Failed: " << r.message << std::endl;
-        return r.ok;
+        if (SaveGame(
+            "save.json", player, enemies, bullets, score))
+        {
+            std::cout << "Game Saved" << std::endl;
+        }
+        else
+        {
+            std::cout
+                << "Save FAILED: could not write save.json"
+                << std::endl;
+        }
     }
 
+    // ----- Load Game -----
     void Load()
     {
-        const SaveResult r = LoadGame("save.json", player, enemies, bullets, enemyBullets, deathParticles, player.score);
-
-        if (r)
+        if (LoadGame(
+            "save.json", player, enemies, bullets, score))
         {
             gameOver = false;
             fireTimer = 0.0f;
-            dmgTimer = DMG_INTERVAL;
-            player.EnemyAmt = Balance::MaxEnemies(player.level);
-            spawner.SetLevel(player.level);
-            spawner.Reset(player.EnemyAmt);
+
             std::cout << "Game Loaded" << std::endl;
         }
         else
         {
-            std::cout << "Load Failed: " << r.message << std::endl;
+            std::cout
+                << "Load FAILED: save.json is missing or invalid"
+                << std::endl;
         }
     }
-
-    void WaveClear()
-    {
-        Shake::Add(0.6f);
-
-        for (auto& e : enemies)
-        {
-            if (!e.active) continue;
-
-            const bool isBoss = (e.type == EnemyType::MiniBossH ||
-                e.type == EnemyType::MiniBossSp ||
-                e.type == EnemyType::BigBoss);
-            if (isBoss)
-            {
-                e.Health -= e.maxHealth * 0.4f;
-                if (e.Health > 0.0f) continue;
-            }
-
-            SpawnDeathParticles(deathParticles, e.GetPos(), ctx.rng);
-            player.points += e.pointVal / 2;
-            e.active = false;
-        }
-        enemyBullets.clear();
-
-        PlaySound(ctx.assets.EnemyDeath);
-        spawner.Reset(player.EnemyAmt);
-
-        waveFx = 0.0f;
-        waveFxPos = player._pos;
-    }
-
-    Vector2 GetAimPoint()
-    {
-        if (Vector2Length(GetMouseDelta()) > 0.0f) usingPad = false;
-
-        Vector2 aim = Pad::Aim();
-        if (aim.x != 0.0f || aim.y != 0.0f)
-        {
-            usingPad = true;
-            padAim = Vector2Normalize(aim);
-        }
-
-        if (usingPad)
-            return Vector2Add(player._pos, Vector2Scale(padAim, 300.0f));
-        return GetMousePosition();
-    }
-
 };

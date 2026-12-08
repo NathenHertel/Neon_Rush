@@ -2,105 +2,99 @@
 
 void LvlUp(Player* player, float exp)
 {
-    player->_exp += exp;
+	player->_exp = player->_exp + exp;
 
-    while (player->_exp >= player->requiredExp)
-    {
-        player->_exp -= player->requiredExp;
-        player->requiredExp *= Balance::EXP_GROWTH;
-
-        player->level += 1;
-        player->maxHealth += Balance::HP_PER_LEVEL;
-        player->health = std::min(player->maxHealth, player->health + Balance::HEAL_PER_LEVEL);
-
-        player->levelUp = true;
-    }
+	if (player->_exp >= player->requiredExp)
+	{
+		player->maxHealth = player->maxHealth * 1.5f;
+		player->health = player->maxHealth;
+		player->_exp = player->_exp - player->requiredExp;
+		player->requiredExp = player->requiredExp * 1.5f;
+		player->levelUp = true;
+	}
 }
 
-void DrawLevelUpMenu(Player* player, Vector2 mousePos, int screenWidth, int screenHeight, Font font, int selected)
+void DrawLevelUpMenu(Player* player, Vector2 mousePos, int screenWidth, int screenHeight, Sound Upgrade)
 {
     DrawRectangle(0, 0, screenWidth, screenHeight, Fade(BLACK, 0.6f));
 
     const char* titles[3] = { "Health", "Damage", "Attack Speed" };
 
-    const float cardW = 240.0f, cardH = 350.0f, gap = 40.0f;
-    const float totalW = 3 * cardW + 2 * gap;                 // 800
-    const float startX = (screenWidth - totalW) / 2.0f;
-    const float startY = (screenHeight - cardH) / 2.0f;
-
     for (int i = 0; i < 3; i++)
     {
-        float x = startX + i * (cardW + gap);
+        float x = 240.0f + i * 280.0f;
 
-        Rectangle card = { x,      startY,         cardW, cardH };
-        Rectangle title = { x + 15, startY + 10.0f, 210.0f, 55.0f };
-        Rectangle img = { x + 30, startY + 75.0f, 180.0f, 195.0f };
-        Rectangle button = { x + 40, startY + 290.0f, 160.0f, 45.0f };
+        // Create Menu
+        Rectangle card = { x,      215.0f, 240.0f, 350.0f };
+        Rectangle title = { x + 15, 225.0f, 210.0f, 55.0f };
+        Rectangle img = { x + 30, 290.0f, 180.0f, 195.0f };
+        Rectangle button = { x + 40, 505.0f, 160.0f, 45.0f };
 
 
         DrawRectangleRec(card, DARKGRAY);
-        if (i == selected) DrawRectangleLinesEx(card, 4.0f, YELLOW);
 
-        Vector2 ts = MeasureTextEx(font, titles[i], 30, 1.0f);
-        DrawTextEx(font, titles[i],
-            { title.x + (title.width - ts.x) / 2, title.y + (title.height - ts.y) / 2 },
-            30, 1.0f, WHITE);
+        int tw = MeasureText(titles[i], 30);
+        DrawText(titles[i], (int)(title.x + (title.width - tw) / 2),
+            (int)(title.y + (title.height - 30) / 2), 30, WHITE);
 
         DrawRectangleRec(img, GRAY);
 
         bool hover = CheckCollisionPointRec(mousePos, button);
         DrawRectangleRec(button, hover ? RED : MAROON);
 
-        Vector2 bs = MeasureTextEx(font, "Pick", 24, 1.0f);
-        DrawTextEx(font, "Pick",
-            { button.x + (button.width - bs.x) / 2, button.y + (button.height - bs.y) / 2 },
-            24, 1.0f, WHITE);
+        int bw = MeasureText("Pick", 24);
+        DrawText("Pick", (int)(button.x + (button.width - bw) / 2), (int)(button.y + (button.height - 24) / 2), 24, WHITE);
 
         // Find Which Button is pressed for level up option
         if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
-            ApplyUpgrade(player, i);
+            switch (i)
+            {
+            case 0: // Health
+                player->Level += 1;
+                player->maxHealth = player->maxHealth + 10.0f;
+                player->health = player->maxHealth; // Heal On Level Up
+
+                if (player->Level == 5)
+                {
+                    player->Level = 0;
+                    player->EnemyAmt = player->EnemyAmt + 1;
+                }
+
+                player->levelUp = false; // Reset status of needed to be leveled up
+
+            case 1: // Damage
+                player->Level += 1;
+                player->health = player->maxHealth;
+                player->damage = player->damage + 5;
+
+                if (player->Level == 5)
+                {
+                    player->Level = 0;
+                    player->EnemyAmt = player->EnemyAmt + 1;
+                }
+
+                player->levelUp = false;
+
+            case 2: // Attack Speed
+                player->Level += 1;
+                player->health = player->maxHealth;
+                player->fireInterval = player->fireInterval - 0.05;
+
+                if (player->Level == 5)
+                {
+                    player->Level = 0;
+                    player->EnemyAmt = player->EnemyAmt + 1;
+                }
+                PlaySound(Upgrade);
+
+
+                player->levelUp = false;
+
+
+           
+
+            }
         }
-    }
-}
-
-void ApplyUpgrade(Player* player, int index)
-{
-    switch (index)
-    {
-    case 0: // Health
-        player->maxHealth = player->maxHealth + 10.0f;
-        player->health = player->maxHealth; // Heal On Level Up
-
-        if (player->level % 3 == 0)
-        {
-            player->EnemyAmt = player->EnemyAmt + 1;
-        }
-
-
-        player->levelUp = false; // Reset status of needed to be leveled up
-        break;
-    case 1: // Damage
-        player->health = player->maxHealth;
-        player->damage = player->damage + 5;
-
-        if (player->level % 3 == 0)
-        {
-            player->EnemyAmt = player->EnemyAmt + 1;
-        }
-
-        player->levelUp = false;
-        break;
-    case 2: // Attack Speed
-        player->health = player->maxHealth;
-        player->baseFireInterval = std::max(0.1f, player->baseFireInterval - 0.05f);
-
-        if (player->level % 3 == 0)
-        {
-            player->EnemyAmt = player->EnemyAmt + 1;
-        }
-
-        player->levelUp = false;
-        break;
     }
 }

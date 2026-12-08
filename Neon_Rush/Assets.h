@@ -5,9 +5,8 @@ struct Assets
 {
 	Texture player{};
 	Texture enemy{};
-	Font    font{};
 	Sound enemyVoice{};
-	Sound LaserShot{};
+	Sound laserShot{};
 	Sound EnemyDeath{};
 	Sound BackRound{};
 	Sound Upgrade{};

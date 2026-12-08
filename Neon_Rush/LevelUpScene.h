@@ -6,43 +6,30 @@
 #include "LevelUp.h"
 #include "EnemySpawning.h"
 #include "SceneManager.h"
-#include "GamepadInput.h"
 
+// Overlay pushed by PlayScene. (was: `else if (player.levelUp) {}`)
 class LevelUpScene : public Scene
 {
     Player& player;
     EnemySpawner& spawner;
-    Font font;
-
-    int selected = 0;
+    Sound Upgrade;
 
 public:
-    LevelUpScene(Player& p, EnemySpawner& s, Font f)
-        : player(p), spawner(s), font(f) {
-    }
-
+    LevelUpScene(Player& p, EnemySpawner& s, Sound upgrade) : player(p), spawner(s), Upgrade(upgrade) { }
     bool IsOverlay() const override { return true; }
 
     void Update(float) override
     {
-        if (Pad::Available())
-        {
-            if (Pad::Pressed(GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) selected = (selected + 1) % 3;
-            if (Pad::Pressed(GAMEPAD_BUTTON_LEFT_FACE_LEFT))  selected = (selected + 2) % 3;
-
-            if (Pad::A()) ApplyUpgrade(&player, selected);
-        }
-
+        // DrawLevelUpMenu() handles the clicks and clears player.levelUp when an upgrade is picked.
         if (!player.levelUp)
         {
-            spawner.Reset(player.EnemyAmt);
+            spawner.Reset(player.EnemyAmt);   // once, instead of every frame
             scenes->Pop();
         }
     }
 
     void Render() override
     {
-        DrawLevelUpMenu(&player, GetMousePosition(), screenWidth, screenHeight, font,
-            Pad::Available() ? selected : -1);
+        DrawLevelUpMenu(&player, GetMousePosition(), screenWidth, screenHeight, Upgrade);
     }
 };
